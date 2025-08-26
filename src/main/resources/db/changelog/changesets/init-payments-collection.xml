@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd
+        http://www.liquibase.org/xml/ns/dbchangelog-ext
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+    <changeSet id="init" author="panda">
+        <ext:createCollection collectionName="payments">
+            <ext:option>
+                {
+                validator: {
+                $jsonSchema: {
+                bsonType: "object",
+                required: ["id", "order_id", "user_id", "status", "timestamp", "payment_amount"],
+                properties: {
+                id: { bsonType: "int" },
+                order_id: { bsonType: "int" },
+                user_id: { bsonType: "int" },
+                status: { bsonType: "string" },
+                timestamp: { bsonType: "date" },
+                payment_amount: { bsonType: "double" }
+                }
+                },
+                validationAction: "error",
+                validationLevel: "strict"
+                }
+                }
+            </ext:option>
+        </ext:createCollection>
+    </changeSet>
+
+
+    <changeSet id="index" author="panda">
+        <ext:createIndex collectionName="payments">
+            <ext:keys>{ "order_id": 1 }</ext:keys>
+            <ext:options>{ "name": "order_id_idx" }</ext:options>
+        </ext:createIndex>
+        <ext:createIndex collectionName="payments">
+            <ext:keys>{ "user_id": 1 }</ext:keys>
+            <ext:options>{ "name": "user_id_idx" }</ext:options>
+        </ext:createIndex>
+        <ext:createIndex collectionName="payments">
+            <ext:keys>{ "status": 1 }</ext:keys>
+            <ext:options>{ "name": "statuses_idx" }</ext:options>
+        </ext:createIndex>
+        <ext:createIndex collectionName="payments">
+            <ext:keys>{ "timestamp": -1 }</ext:keys>
+            <ext:options>{ "name": "timestamp_idx" }</ext:options>
+        </ext:createIndex>
+    </changeSet>
+
+
+</databaseChangeLog>
