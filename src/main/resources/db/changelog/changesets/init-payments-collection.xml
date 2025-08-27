@@ -17,7 +17,7 @@
                 bsonType: "object",
                 required: ["id", "order_id", "user_id", "status", "timestamp", "payment_amount"],
                 properties: {
-                id: { bsonType: "int" },
+                id: { bsonType: "string" },
                 order_id: { bsonType: "int" },
                 user_id: { bsonType: "int" },
                 status: { bsonType: "string" },
