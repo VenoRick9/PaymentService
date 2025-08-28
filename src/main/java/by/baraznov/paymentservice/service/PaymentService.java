@@ -12,5 +12,5 @@ public interface PaymentService {
     List<PaymentGetDTO> getByUserId(Integer userId);
     List<PaymentGetDTO> getByOrderId(Integer orderId);
     List<PaymentGetDTO> getByStatuses(PaymentStatus status);
-    Double getTotalSumOfPaymentsForDatePeriod(LocalDateTime start, LocalDateTime end);
+    Double getTotalSumOfPaymentsForDatePeriod(LocalDateTime start, LocalDateTime end,String authentication);
 }

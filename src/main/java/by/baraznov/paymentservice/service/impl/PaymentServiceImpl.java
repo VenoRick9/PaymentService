@@ -9,13 +9,17 @@ import by.baraznov.paymentservice.model.PaymentStatus;
 import by.baraznov.paymentservice.repository.PaymentRepository;
 import by.baraznov.paymentservice.service.PaymentService;
 import by.baraznov.paymentservice.util.DatePeriodException;
+import by.baraznov.paymentservice.util.JwtUtils;
 import by.baraznov.paymentservice.util.NumberServerException;
+import io.jsonwebtoken.Claims;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
+import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -27,27 +31,14 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentCreateDTOMapper paymentCreateDTOMapper;
     private final PaymentGetDTOMapper paymentGetDTOMapper;
     private final WebClient randomNumberClient;
+    private final JwtUtils jwtUtils;
 
     @Override
     public PaymentGetDTO create(PaymentCreateDTO paymentCreateDTO) {
         Payment payment = paymentCreateDTOMapper.toEntity(paymentCreateDTO);
-        Mono<Integer> number = randomNumberClient.
-                get().
-                uri("/api/v1.0/random").
-                retrieve().
-                bodyToMono(Integer.class);
-        Integer randomValue = number.block();
-        if (randomValue == null) {
-            throw new NumberServerException("Random number service returned null");
-        }
-        if(randomValue % 2 == 0) {
-            payment.setStatus(PaymentStatus.SUCCESS);
-        }else{
-            payment.setStatus(PaymentStatus.FAILED);
-        }
-        payment.setTimestamp(LocalDateTime.now());
-        paymentRepository.save(payment);
-        return paymentGetDTOMapper.toDto(payment);
+        Integer randomValue = getRandomNumber();
+        setPaymentFields(randomValue, payment);
+        return paymentGetDTOMapper.toDto(paymentRepository.save(payment));
     }
 
     @Override
@@ -72,13 +63,52 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
-    public Double getTotalSumOfPaymentsForDatePeriod(LocalDateTime start, LocalDateTime end) {
+    public Double getTotalSumOfPaymentsForDatePeriod(LocalDateTime start, LocalDateTime end,
+                                                     String authentication) {
+        Integer userId = getUserId(authentication);
         if (start == null || end == null) {
             throw new IllegalArgumentException("Start and end dates cannot be null");
         }
         if (end.isBefore(start)) {
             throw new DatePeriodException("End date cannot be earlier than start date");
         }
-        return paymentRepository.getTotalSumOfPaymentsForDatePeriod(start, end);
+        List<Payment> test = paymentRepository.findByTimestampBetweenAndUserId(start, end,userId);
+        BigDecimal total = test.stream()
+                .map(Payment::getPaymentAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return total.doubleValue();
     }
+
+
+    private Integer getRandomNumber(){
+        Mono<String> number = randomNumberClient
+                .get()
+                .uri("/integers/?num=1&min=1&max=100&col=1&base=10&format=plain&rnd=new")
+                .retrieve()
+                .bodyToMono(String.class)
+                .timeout(Duration.ofSeconds(3))
+                .onErrorResume(ex -> {
+                    throw new NumberServerException("Random number service error: " + ex.getMessage());
+                });
+        String numberString = number.block();
+        if (numberString == null) {
+            throw new NumberServerException("Random number service returned null");
+        }
+        return Integer.valueOf(numberString.trim());
+    }
+    private void setPaymentFields(Integer randomValue, Payment payment) {
+        if (randomValue % 2 == 0) {
+            payment.setStatus(PaymentStatus.SUCCESS);
+        } else {
+            payment.setStatus(PaymentStatus.FAILED);
+        }
+        payment.setTimestamp(LocalDateTime.now());
+    }
+    private Integer getUserId(String authentication) {
+        String token = authentication.startsWith("Bearer ") ?
+                authentication.substring(7) : authentication;
+        Claims claims = jwtUtils.getAccessClaims(token);
+        return Integer.valueOf(claims.getSubject());
+    }
+
 }
