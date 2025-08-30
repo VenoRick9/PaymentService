@@ -1,7 +1,9 @@
 package by.baraznov.paymentservice.service.impl;
 
-import by.baraznov.paymentservice.dto.PaymentCreateDTO;
+import by.baraznov.paymentservice.dto.OrderKafkaDTO;
 import by.baraznov.paymentservice.dto.PaymentGetDTO;
+import by.baraznov.paymentservice.dto.PaymentKafkaDTO;
+import by.baraznov.paymentservice.kafka.KafkaProducer;
 import by.baraznov.paymentservice.mapper.PaymentCreateDTOMapper;
 import by.baraznov.paymentservice.mapper.PaymentGetDTOMapper;
 import by.baraznov.paymentservice.model.Payment;
@@ -32,13 +34,17 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentGetDTOMapper paymentGetDTOMapper;
     private final WebClient randomNumberClient;
     private final JwtUtils jwtUtils;
+    private final KafkaProducer kafkaProducer;
 
     @Override
-    public PaymentGetDTO create(PaymentCreateDTO paymentCreateDTO) {
+    @Transactional
+    public PaymentGetDTO create(OrderKafkaDTO paymentCreateDTO) {
         Payment payment = paymentCreateDTOMapper.toEntity(paymentCreateDTO);
         Integer randomValue = getRandomNumber();
         setPaymentFields(randomValue, payment);
-        return paymentGetDTOMapper.toDto(paymentRepository.save(payment));
+        paymentRepository.save(payment);
+        kafkaProducer.sendCreatePayment(new PaymentKafkaDTO(payment.getId(), payment.getOrderId(),payment.getStatus().toString()));
+        return paymentGetDTOMapper.toDto(payment);
     }
 
     @Override
@@ -46,6 +52,7 @@ public class PaymentServiceImpl implements PaymentService {
         if (userId == null) {
             throw new IllegalArgumentException("User id cannot be null");
         }
+
         return paymentGetDTOMapper.toDtos(paymentRepository.findByUserId(userId));
     }
 
