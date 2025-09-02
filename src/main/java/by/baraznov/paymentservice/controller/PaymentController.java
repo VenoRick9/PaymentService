@@ -22,10 +22,6 @@ import java.util.List;
 @AllArgsConstructor
 public class PaymentController {
     private final PaymentService paymentService;
-    /*@PostMapping
-    public ResponseEntity<PaymentGetDTO> createPayment(@RequestBody PaymentCreateDTO paymentCreateDTO) {
-        return ResponseEntity.ok(paymentService.create(paymentCreateDTO));
-    }*/
 
     @GetMapping(params = "userId")
     public ResponseEntity<List<PaymentGetDTO>> getPaymentsByUserId(@RequestParam Integer userId) {
