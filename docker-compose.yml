@@ -144,13 +144,14 @@ services:
     ports:
       - "27017:27017"
     volumes:
-      - mongo-data:/data
+      - mongo-data:/data/db
     environment:
       MONGO_INITDB_ROOT_USERNAME: rootuser
       MONGO_INITDB_ROOT_PASSWORD: rootpass
       MONGO_INITDB_DATABASE: payment_db
     networks:
       - app-network
+
 
   zookeeper:
     image: confluentinc/cp-zookeeper:7.3.0
