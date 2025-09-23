@@ -10,18 +10,15 @@ import by.baraznov.paymentservice.model.Payment;
 import by.baraznov.paymentservice.model.PaymentStatus;
 import by.baraznov.paymentservice.repository.PaymentRepository;
 import by.baraznov.paymentservice.service.PaymentService;
+import by.baraznov.paymentservice.service.RandomNumberService;
 import by.baraznov.paymentservice.util.DatePeriodException;
 import by.baraznov.paymentservice.util.JwtUtils;
-import by.baraznov.paymentservice.util.NumberServerException;
 import io.jsonwebtoken.Claims;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.reactive.function.client.WebClient;
-import reactor.core.publisher.Mono;
 
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -32,7 +29,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository paymentRepository;
     private final PaymentCreateDTOMapper paymentCreateDTOMapper;
     private final PaymentGetDTOMapper paymentGetDTOMapper;
-    private final WebClient randomNumberClient;
+    private final RandomNumberService randomNumberService;
     private final JwtUtils jwtUtils;
     private final KafkaProducer kafkaProducer;
 
@@ -40,7 +37,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional
     public PaymentGetDTO create(OrderKafkaDTO paymentCreateDTO) {
         Payment payment = paymentCreateDTOMapper.toEntity(paymentCreateDTO);
-        Integer randomValue = getRandomNumber();
+        Integer randomValue = randomNumberService.getRandomNumber();
         setPaymentFields(randomValue, payment);
         paymentRepository.save(payment);
         kafkaProducer.sendCreatePayment(new PaymentKafkaDTO(payment.getId(), payment.getOrderId(),payment.getStatus().toString()));
@@ -87,22 +84,7 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
 
-    private Integer getRandomNumber(){
-        Mono<String> number = randomNumberClient
-                .get()
-                .uri("/integers/?num=1&min=1&max=100&col=1&base=10&format=plain&rnd=new")
-                .retrieve()
-                .bodyToMono(String.class)
-                .timeout(Duration.ofSeconds(3))
-                .onErrorResume(ex -> {
-                    throw new NumberServerException("Random number service error: " + ex.getMessage());
-                });
-        String numberString = number.block();
-        if (numberString == null) {
-            throw new NumberServerException("Random number service returned null");
-        }
-        return Integer.valueOf(numberString.trim());
-    }
+
     private void setPaymentFields(Integer randomValue, Payment payment) {
         if (randomValue % 2 == 0) {
             payment.setStatus(PaymentStatus.SUCCESS);

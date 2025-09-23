@@ -16,8 +16,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.web.reactive.function.client.WebClient;
-import reactor.core.publisher.Mono;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -26,7 +24,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.anyString;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -45,16 +42,7 @@ class PaymentServiceImplTest {
     private PaymentGetDTOMapper paymentGetDTOMapper;
 
     @Mock
-    private WebClient randomNumberClient;
-
-    @Mock
-    private WebClient.RequestHeadersUriSpec requestHeadersUriSpec;
-
-    @Mock
-    private WebClient.RequestHeadersSpec requestHeadersSpec;
-
-    @Mock
-    private WebClient.ResponseSpec responseSpec;
+    private RandomNumberServiceImpl randomNumberService;
 
     @Mock
     private JwtUtils jwtUtils;
@@ -89,10 +77,7 @@ class PaymentServiceImplTest {
         );
 
         when(paymentCreateDTOMapper.toEntity(orderKafkaDTO)).thenReturn(payment);
-        when(randomNumberClient.get()).thenReturn(requestHeadersUriSpec);
-        when(requestHeadersUriSpec.uri(anyString())).thenReturn(requestHeadersSpec);
-        when(requestHeadersSpec.retrieve()).thenReturn(responseSpec);
-        when(responseSpec.bodyToMono(String.class)).thenReturn(Mono.just("50"));
+        when(randomNumberService.getRandomNumber()).thenReturn(50);
         when(paymentRepository.save(payment)).thenReturn(savedPayment);
         when(paymentGetDTOMapper.toDto(any(Payment.class))).thenReturn(expectedDTO);
         doNothing().when(kafkaProducer).sendCreatePayment(any(PaymentKafkaDTO.class));
