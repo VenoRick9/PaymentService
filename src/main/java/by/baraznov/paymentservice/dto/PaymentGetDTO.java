@@ -4,11 +4,12 @@ import by.baraznov.paymentservice.model.PaymentStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 public record PaymentGetDTO(
         String id,
         Integer orderId,
-        Integer userId,
+        UUID userId,
         PaymentStatus status,
         LocalDateTime timestamp,
         BigDecimal paymentAmount

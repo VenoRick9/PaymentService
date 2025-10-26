@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/payments")
@@ -24,7 +25,7 @@ public class PaymentController {
     private final PaymentService paymentService;
 
     @GetMapping(params = "userId")
-    public ResponseEntity<List<PaymentGetDTO>> getPaymentsByUserId(@RequestParam Integer userId) {
+    public ResponseEntity<List<PaymentGetDTO>> getPaymentsByUserId(@RequestParam UUID userId) {
         return ResponseEntity.ok(paymentService.getByUserId(userId));
     }
 

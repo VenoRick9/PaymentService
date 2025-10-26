@@ -19,7 +19,7 @@
                 properties: {
                 id: { bsonType: "string" },
                 order_id: { bsonType: "int" },
-                user_id: { bsonType: "int" },
+                user_id: { bsonType: "string" },
                 status: { bsonType: "string" },
                 timestamp: { bsonType: "date" },
                 payment_amount: { bsonType: "double" }
