@@ -10,7 +10,6 @@ import by.baraznov.paymentservice.model.Payment;
 import by.baraznov.paymentservice.model.PaymentStatus;
 import by.baraznov.paymentservice.repository.PaymentRepository;
 import by.baraznov.paymentservice.util.JwtUtils;
-import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -20,12 +19,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -55,24 +54,25 @@ class PaymentServiceImplTest {
 
     @Test
     void test_createPayment() {
-        OrderKafkaDTO orderKafkaDTO = new OrderKafkaDTO(1, 123, new BigDecimal("100.50"));
+        UUID userId = UUID.randomUUID();
+        OrderKafkaDTO orderKafkaDTO = new OrderKafkaDTO(userId, 123, new BigDecimal("100.50"));
         Payment payment = Payment.builder()
                 .orderId(123)
-                .userId(1)
+                .userId(userId)
                 .paymentAmount(new BigDecimal("100.50"))
                 .build();
 
         Payment savedPayment = Payment.builder()
                 .id("payment-123")
                 .orderId(123)
-                .userId(1)
+                .userId(userId)
                 .status(PaymentStatus.SUCCESS)
                 .timestamp(LocalDateTime.now())
                 .paymentAmount(new BigDecimal("100.50"))
                 .build();
 
         PaymentGetDTO expectedDTO = new PaymentGetDTO(
-                "payment-123", 123, 1, PaymentStatus.SUCCESS,
+                "payment-123", 123, userId, PaymentStatus.SUCCESS,
                 savedPayment.getTimestamp(), new BigDecimal("100.50")
         );
 
@@ -87,7 +87,7 @@ class PaymentServiceImplTest {
         assertNotNull(result);
         assertEquals("payment-123", result.id());
         assertEquals(123, result.orderId());
-        assertEquals(1, result.userId());
+        assertEquals(userId, result.userId());
         assertEquals(PaymentStatus.SUCCESS, result.status());
         assertEquals(new BigDecimal("100.50"), result.paymentAmount());
         verify(paymentRepository).save(payment);
@@ -96,30 +96,30 @@ class PaymentServiceImplTest {
 
     @Test
     void test_getByUserId() {
-        Integer userId = 1;
+        UUID userId = UUID.randomUUID();
         Payment payment1 = Payment.builder()
                 .id("payment-1")
                 .orderId(123)
-                .userId(1)
+                .userId(userId)
                 .status(PaymentStatus.SUCCESS)
                 .timestamp(LocalDateTime.now())
                 .paymentAmount(new BigDecimal("100.50"))
                 .build();
         Payment payment2 = Payment.builder()
-                .id("payment-2")
+                .id("2")
                 .orderId(124)
-                .userId(1)
+                .userId(userId)
                 .status(PaymentStatus.FAILED)
                 .timestamp(LocalDateTime.now())
                 .paymentAmount(new BigDecimal("200.75"))
                 .build();
         List<Payment> payments = List.of(payment1, payment2);
         PaymentGetDTO dto1 = new PaymentGetDTO(
-                "payment-1", 123, 1, PaymentStatus.SUCCESS,
+                "payment-1", 123, userId, PaymentStatus.SUCCESS,
                 payment1.getTimestamp(), new BigDecimal("100.50")
         );
         PaymentGetDTO dto2 = new PaymentGetDTO(
-                "payment-2", 124, 1, PaymentStatus.FAILED,
+                "payment-2", 124, userId, PaymentStatus.FAILED,
                 payment2.getTimestamp(), new BigDecimal("200.75")
         );
         List<PaymentGetDTO> expectedDTOs = List.of(dto1, dto2);
@@ -139,17 +139,18 @@ class PaymentServiceImplTest {
     @Test
     void test_getByOrderId() {
         Integer orderId = 123;
+        UUID userId = UUID.randomUUID();
         Payment payment = Payment.builder()
                 .id("payment-123")
-                .orderId(123)
-                .userId(1)
+                .orderId(orderId)
+                .userId(userId)
                 .status(PaymentStatus.SUCCESS)
                 .timestamp(LocalDateTime.now())
                 .paymentAmount(new BigDecimal("100.50"))
                 .build();
         List<Payment> payments = List.of(payment);
         PaymentGetDTO expectedDTO = new PaymentGetDTO(
-                "payment-123", 123, 1, PaymentStatus.SUCCESS,
+                "payment-123", orderId, userId, PaymentStatus.SUCCESS,
                 payment.getTimestamp(), new BigDecimal("100.50")
         );
         List<PaymentGetDTO> expectedDTOs = List.of(expectedDTO);
@@ -162,17 +163,20 @@ class PaymentServiceImplTest {
         assertNotNull(result);
         assertEquals(1, result.size());
         assertEquals("payment-123", result.get(0).id());
-        assertEquals(123, result.get(0).orderId());
+        assertEquals(orderId, result.get(0).orderId());
         verify(paymentRepository).findByOrderId(orderId);
     }
 
     @Test
     void test_getByStatuses() {
         PaymentStatus status = PaymentStatus.SUCCESS;
+        UUID userId1 = UUID.randomUUID();
+        UUID userId2 = UUID.randomUUID();
+
         Payment payment1 = Payment.builder()
                 .id("payment-1")
                 .orderId(123)
-                .userId(1)
+                .userId(userId1)
                 .status(PaymentStatus.SUCCESS)
                 .timestamp(LocalDateTime.now())
                 .paymentAmount(new BigDecimal("100.50"))
@@ -180,18 +184,18 @@ class PaymentServiceImplTest {
         Payment payment2 = Payment.builder()
                 .id("payment-2")
                 .orderId(124)
-                .userId(2)
+                .userId(userId2)
                 .status(PaymentStatus.SUCCESS)
                 .timestamp(LocalDateTime.now())
                 .paymentAmount(new BigDecimal("200.75"))
                 .build();
         List<Payment> payments = List.of(payment1, payment2);
         PaymentGetDTO dto1 = new PaymentGetDTO(
-                "payment-1", 123, 1, PaymentStatus.SUCCESS,
+                "payment-1", 123, userId1, PaymentStatus.SUCCESS,
                 payment1.getTimestamp(), new BigDecimal("100.50")
         );
         PaymentGetDTO dto2 = new PaymentGetDTO(
-                "payment-2", 124, 2, PaymentStatus.SUCCESS,
+                "payment-2", 124, userId2, PaymentStatus.SUCCESS,
                 payment2.getTimestamp(), new BigDecimal("200.75")
         );
         List<PaymentGetDTO> expectedDTOs = List.of(dto1, dto2);
@@ -213,24 +217,27 @@ class PaymentServiceImplTest {
         LocalDateTime start = LocalDateTime.of(2024, 1, 1, 0, 0);
         LocalDateTime end = LocalDateTime.of(2024, 1, 31, 23, 59);
         String authToken = "Bearer token123";
+        UUID userId = UUID.randomUUID();
+
         Payment payment1 = Payment.builder()
                 .paymentAmount(new BigDecimal("100.50"))
+                .status(PaymentStatus.SUCCESS)
                 .build();
         Payment payment2 = Payment.builder()
                 .paymentAmount(new BigDecimal("200.75"))
+                .status(PaymentStatus.SUCCESS)
                 .build();
-        List<Payment> payments = List.of(payment1, payment2);
-        Claims claims = mock(Claims.class);
 
-        when(claims.getSubject()).thenReturn("1");
-        when(jwtUtils.getAccessClaims("token123")).thenReturn(claims);
-        when(paymentRepository.findByTimestampBetweenAndUserId(start, end, 1)).thenReturn(payments);
+        List<Payment> payments = List.of(payment1, payment2);
+
+        when(jwtUtils.getAccessClaims(any())).thenReturn(userId);
+        when(paymentRepository.findByTimestampBetweenAndUserId(start, end, userId)).thenReturn(payments);
 
         Double result = paymentService.getTotalSumOfPaymentsForDatePeriod(start, end, authToken);
 
         assertNotNull(result);
         assertEquals(301.25, result, 0.001);
-        verify(paymentRepository).findByTimestampBetweenAndUserId(start, end, 1);
+        verify(paymentRepository).findByTimestampBetweenAndUserId(start, end, userId);
         verify(jwtUtils).getAccessClaims("token123");
     }
 }

@@ -11,6 +11,7 @@ import org.springframework.data.mongodb.core.mapping.Field;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Document(collection = "payments")
 @Setter
@@ -24,7 +25,7 @@ public class Payment {
     @Field("order_id")
     private Integer orderId;
     @Field("user_id")
-    private Integer userId;
+    private UUID userId;
     private PaymentStatus status;
     private LocalDateTime timestamp;
     @Field("payment_amount")

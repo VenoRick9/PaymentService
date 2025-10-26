@@ -13,7 +13,6 @@ import by.baraznov.paymentservice.service.PaymentService;
 import by.baraznov.paymentservice.service.RandomNumberService;
 import by.baraznov.paymentservice.util.DatePeriodException;
 import by.baraznov.paymentservice.util.JwtUtils;
-import io.jsonwebtoken.Claims;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @Transactional(readOnly = true)
@@ -45,7 +45,7 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
-    public List<PaymentGetDTO> getByUserId(Integer userId) {
+    public List<PaymentGetDTO> getByUserId(UUID userId) {
         if (userId == null) {
             throw new IllegalArgumentException("User id cannot be null");
         }
@@ -69,7 +69,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     public Double getTotalSumOfPaymentsForDatePeriod(LocalDateTime start, LocalDateTime end,
                                                      String authentication) {
-        Integer userId = getUserId(authentication);
+        UUID userId = getUserId(authentication);
         if (start == null || end == null) {
             throw new IllegalArgumentException("Start and end dates cannot be null");
         }
@@ -78,6 +78,7 @@ public class PaymentServiceImpl implements PaymentService {
         }
         List<Payment> test = paymentRepository.findByTimestampBetweenAndUserId(start, end,userId);
         BigDecimal total = test.stream()
+                .filter(payment -> payment.getStatus().equals(PaymentStatus.SUCCESS))
                 .map(Payment::getPaymentAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return total.doubleValue();
@@ -93,11 +94,10 @@ public class PaymentServiceImpl implements PaymentService {
         }
         payment.setTimestamp(LocalDateTime.now());
     }
-    private Integer getUserId(String authentication) {
+    private UUID getUserId(String authentication) {
         String token = authentication.startsWith("Bearer ") ?
                 authentication.substring(7) : authentication;
-        Claims claims = jwtUtils.getAccessClaims(token);
-        return Integer.valueOf(claims.getSubject());
+        return jwtUtils.getAccessClaims(token);
     }
 
 }
